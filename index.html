@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="保持手机开放：一份关于 Bootloader 解锁权、手机控制权与设备所有权的公开抗议。">
+  <meta property="og:title" content="保持手机开放：我们的设备，不该由厂商替我们上锁">
+  <meta property="og:description" content="用户购买的是设备，不是厂商的永久审批权。把选择权还给设备所有者。">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#d32f2f">
+  <title>保持手机开放：我们的设备，不该由厂商替我们上锁</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='15' y='5' width='34' height='54' rx='7' fill='%23d32f2f'/%3E%3Crect x='20' y='12' width='24' height='37' rx='2' fill='white'/%3E%3Ccircle cx='32' cy='54' r='2' fill='white'/%3E%3Cpath d='M27 31v-4a5 5 0 0 1 9-3' fill='none' stroke='%23d32f2f' stroke-width='3' stroke-linecap='round'/%3E%3Crect x='25' y='30' width='15' height='12' rx='2' fill='%23d32f2f'/%3E%3C/svg%3E">
+  <script>
+    try {
+      const savedTheme = localStorage.getItem('phone-open-theme');
+      const preferredTheme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = savedTheme || preferredTheme;
+    } catch (_) {
+      document.documentElement.dataset.theme = 'light';
+    }
+  </script>
+  <style>
+    :root {
+      --background: #ffffff;
+      --surface: #ffffff;
+      --text: #373c44;
+      --heading: #292d34;
+      --muted: #6f747d;
+      --border: #dee2e6;
+      --red: #d32f2f;
+      --red-bright: #ff6659;
+      --red-dark: #b71c1c;
+      --red-soft: rgba(211, 47, 47, 0.055);
+      --red-softer: rgba(211, 47, 47, 0.035);
+      --link: #0172ad;
+      --shadow: rgba(20, 24, 31, 0.1);
+      --code-font: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    [data-theme="dark"] {
+      --background: #11151a;
+      --surface: #181d23;
+      --text: #d1d5dc;
+      --heading: #f2f4f7;
+      --muted: #a0a7b1;
+      --border: #323942;
+      --red: #ef5350;
+      --red-bright: #ff8a80;
+      --red-dark: #ff6659;
+      --red-soft: rgba(239, 83, 80, 0.12);
+      --red-softer: rgba(239, 83, 80, 0.07);
+      --link: #65b9e5;
+      --shadow: rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 1.5rem;
+    }
+
+    body {
+      margin: 0;
+      background: var(--background);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 18px;
+      line-height: 1.8;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    button, a { -webkit-tap-highlight-color: transparent; }
+    button { font: inherit; }
+    a { color: var(--link); }
+    a:focus-visible, button:focus-visible {
+      outline: 3px solid color-mix(in srgb, var(--red) 45%, transparent);
+      outline-offset: 4px;
+    }
+    p { margin: 0 0 1.25rem; }
+    strong { color: var(--heading); font-weight: 750; }
+
+    .topbar {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0.8rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .theme-toggle {
+      width: 42px;
+      height: 42px;
+      padding: 0;
+      display: inline-grid;
+      place-items: center;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      transition: background-color 0.2s ease, transform 0.2s ease;
+    }
+    .theme-toggle:hover { background: var(--red-soft); transform: rotate(8deg); }
+    .theme-toggle svg { width: 22px; height: 22px; }
+    .moon-icon { display: none; }
+    [data-theme="dark"] .sun-icon { display: none; }
+    [data-theme="dark"] .moon-icon { display: block; }
+
+    .language-label {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 0.55rem;
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 650;
+      line-height: 1.4;
+      transition: border-color 0.2s ease;
+    }
+    .language-label:hover { border-color: var(--red); }
+    .language-label > svg { position: absolute; width: 17px; height: 17px; pointer-events: none; }
+    .language-globe { left: 0.65rem; }
+    .language-chevron { right: 0.55rem; width: 13px !important; height: 13px !important; }
+    .language-label select {
+      appearance: none;
+      padding: 0.48rem 1.85rem 0.48rem 2.15rem;
+      border: 0;
+      border-radius: inherit;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .language-label select:focus-visible { outline: 3px solid color-mix(in srgb, var(--red) 45%, transparent); }
+    .language-label option { background: var(--surface); color: var(--text); }
+    [lang="en"] h1 { font-size: clamp(2rem, 4.7vw, 3.25rem); }
+    [lang="en"] .hero-kicker { letter-spacing: 0.1em; }
+
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem 2.5rem 1rem;
+    }
+
+    .hero {
+      position: relative;
+      padding: 2.6rem 0 1rem;
+      margin-bottom: 2rem;
+      text-align: center;
+    }
+
+    .hero-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      margin-bottom: 1.15rem;
+      color: var(--red);
+      font-size: 0.78rem;
+      font-weight: 850;
+      letter-spacing: 0.16em;
+    }
+    .hero-kicker::before, .hero-kicker::after {
+      content: "";
+      width: 28px;
+      height: 1px;
+      background: currentColor;
+      opacity: 0.45;
+    }
+
+    h1 {
+      max-width: 900px;
+      margin: 0 auto 1.8rem;
+      padding: 0 0.15em 0.12em;
+      color: var(--red);
+      background: linear-gradient(135deg, var(--red-dark), var(--red) 52%, var(--red-bright));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-size: clamp(2.25rem, 5.6vw, 3.55rem);
+      font-weight: 950;
+      line-height: 1.2;
+      letter-spacing: -0.045em;
+      text-wrap: balance;
+    }
+
+    .hero-statement {
+      width: min(100%, 420px);
+      margin: 0 auto 1.8rem;
+      padding: 1.55rem 2rem 1.4rem;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 1.15rem;
+      background: linear-gradient(135deg, #b71c1c, #d32f2f 52%, #e53935);
+      background-size: 200% 200%;
+      box-shadow: 0 10px 34px rgba(211, 47, 47, 0.28);
+      color: #fff;
+      animation: pulse-background 6s ease-in-out infinite;
+    }
+    .hero-statement p { margin: 0; color: #fff; }
+    .statement-main {
+      font-size: clamp(1.9rem, 5vw, 2.6rem);
+      font-weight: 950;
+      line-height: 1.2;
+      letter-spacing: -0.035em;
+    }
+    .statement-sub {
+      margin-top: 0.6rem !important;
+      font-size: 0.9rem;
+      font-weight: 750;
+      letter-spacing: 0.16em;
+      opacity: 0.88;
+    }
+
+    @keyframes pulse-background {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    .hero-sub {
+      max-width: 780px;
+      margin: 0 auto;
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.9;
+    }
+
+    .scroll-cue {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.15rem;
+      margin-top: 1.5rem;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-decoration: none;
+      opacity: 0.72;
+      transition: opacity 0.2s ease;
+    }
+    .scroll-cue:hover { opacity: 1; }
+    .scroll-cue svg { width: 24px; height: 24px; animation: bob 2s ease-in-out infinite; }
+    @keyframes bob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(7px); }
+    }
+
+    .share-heading {
+      margin: 1.8rem 0 0.7rem;
+      color: var(--muted);
+      font-size: 0.7rem;
+      font-weight: 750;
+      letter-spacing: 0.12em;
+      text-align: center;
+    }
+
+    .share-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.6rem;
+      margin: 0 auto;
+    }
+
+    .share-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.42rem;
+      min-height: 39px;
+      padding: 0.48rem 0.95rem;
+      border: 2px solid transparent;
+      border-radius: 2rem;
+      color: #fff;
+      font-size: 0.73rem;
+      font-weight: 750;
+      line-height: 1.2;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+    .share-pill:hover { color: #fff; transform: translateY(-2px); }
+    .share-pill:active { transform: translateY(0); }
+    .share-pill svg { width: 15px; height: 15px; flex: 0 0 auto; }
+    .share-wechat { background: #07a650; box-shadow: 0 2px 8px rgba(7, 166, 80, 0.24); }
+    .share-qq { background: #129bdb; box-shadow: 0 2px 8px rgba(18, 155, 219, 0.24); }
+    .share-weibo { background: #e6162d; box-shadow: 0 2px 8px rgba(230, 22, 45, 0.24); }
+    .share-x { background: #14171a; box-shadow: 0 2px 8px rgba(20, 23, 26, 0.2); }
+    .share-telegram { background: #0088cc; box-shadow: 0 2px 8px rgba(0, 136, 204, 0.24); }
+    .share-system { background: #5b5fc7; box-shadow: 0 2px 8px rgba(91, 95, 199, 0.24); }
+    .share-copy { background: #4b5563; box-shadow: 0 2px 8px rgba(75, 85, 99, 0.22); }
+    [data-theme="dark"] .share-x { background: #30363d; }
+
+    section { margin-bottom: 3.6rem; }
+
+    section > h2, .section-heading {
+      margin: 0 0 1.35rem;
+      padding-bottom: 0.55rem;
+      border-bottom: 3px solid;
+      border-image: linear-gradient(90deg, var(--red), transparent 72%) 1;
+      color: var(--heading);
+      font-size: clamp(1.45rem, 3vw, 1.75rem);
+      font-weight: 850;
+      line-height: 1.45;
+      letter-spacing: -0.02em;
+    }
+
+    .trap-card {
+      margin: 1rem 0 1.5rem;
+      padding: 1.25rem 1.6rem;
+      border: 2px solid color-mix(in srgb, var(--red) 82%, #7f0000);
+      border-left-width: 6px;
+      border-radius: 0.9rem;
+      background: #fdf5f5;
+      box-shadow: 0 2px 16px rgba(198, 40, 40, 0.08);
+    }
+    [data-theme="dark"] .trap-card {
+      background: linear-gradient(150deg, rgba(239, 83, 80, 0.1), rgba(239, 83, 80, 0.035));
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    .tactics-list {
+      counter-reset: tactic;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .tactics-list li {
+      counter-increment: tactic;
+      position: relative;
+      margin-bottom: 0.25rem;
+      padding: 0.62rem 0.7rem 0.62rem 3.15rem;
+      border-radius: 0.45rem;
+      transition: background-color 0.15s ease;
+    }
+    .tactics-list li:last-child { margin-bottom: 0; }
+    .tactics-list li:hover { background: var(--red-soft); }
+    .tactics-list li::before {
+      content: counter(tactic);
+      position: absolute;
+      left: 0.55rem;
+      top: 0.7rem;
+      width: 1.8rem;
+      height: 1.8rem;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--red-soft);
+      color: var(--red);
+      font-size: 0.76rem;
+      font-weight: 850;
+    }
+
+    .pull-quote {
+      margin: 1.5rem 0 0;
+      padding: 1.15rem 1.5rem;
+      border-left: 4px solid var(--red);
+      border-radius: 0 0.55rem 0.55rem 0;
+      background: var(--red-soft);
+      color: var(--heading);
+      font-size: 1.12rem;
+      font-weight: 750;
+      line-height: 1.65;
+    }
+    .pull-quote p { margin: 0; }
+
+    .impact-cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.15rem;
+      margin-top: 1rem;
+    }
+    .impact-card {
+      --accent: #d32f2f;
+      padding: 1.45rem 1.55rem;
+      border-top: 4px solid var(--accent);
+      border-radius: 0.75rem;
+      background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .impact-card:hover { transform: translateY(-3px); box-shadow: 0 7px 24px var(--shadow); }
+    .impact-card h3 {
+      margin: 0 0 0.65rem;
+      color: var(--heading);
+      font-size: 1.12rem;
+      font-weight: 800;
+      line-height: 1.5;
+    }
+    .impact-card p { margin: 0; font-size: 0.91rem; line-height: 1.85; }
+    .impact-user { --accent: #d32f2f; }
+    .impact-developer { --accent: #f57c00; }
+    .impact-repair { --accent: #2e7d32; }
+    .impact-sovereignty { --accent: #7b1fa2; }
+    [data-theme="dark"] .impact-card { background: color-mix(in srgb, var(--accent) 11%, var(--surface)); }
+
+    .safety-card {
+      padding: 1.7rem 1.8rem 0.1rem;
+      border: 1px solid rgba(52, 152, 219, 0.22);
+      border-radius: 0.9rem;
+      background: linear-gradient(135deg, rgba(26, 26, 46, 0.025), rgba(52, 152, 219, 0.055));
+    }
+    [data-theme="dark"] .safety-card { background: rgba(52, 152, 219, 0.065); }
+    .safety-card .pull-quote { margin-bottom: 1.7rem; }
+
+    .demands-list {
+      counter-reset: demand;
+      display: grid;
+      gap: 0.8rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .demand-item {
+      counter-increment: demand;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: start;
+      gap: 1rem;
+      margin: 0;
+      padding: 1.05rem 1.3rem;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--red);
+      border-radius: 0.7rem;
+      background: var(--red-softer);
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .demand-item:hover { border-color: var(--red); transform: translateX(3px); }
+    .demand-number {
+      width: 2rem;
+      height: 2rem;
+      display: grid;
+      place-items: center;
+      margin-top: 0.08rem;
+      border-radius: 50%;
+      background: var(--red);
+      color: #fff;
+      font-family: var(--code-font);
+      font-size: 0.75rem;
+      font-weight: 850;
+    }
+    .demand-number::before { content: counter(demand, decimal-leading-zero); }
+    .demand-text { line-height: 1.75; }
+
+    .cta-banner {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+      margin: 0 0 3rem;
+    }
+    .cta-button {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      width: 100%;
+      min-height: 118px;
+      padding: 1.4rem 1.6rem;
+      border: 2px solid rgba(52, 152, 219, 0.3);
+      border-radius: 1rem;
+      background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+      background-size: 200% 200%;
+      box-shadow: none;
+      color: #fff;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background-position 0.4s ease;
+    }
+    .cta-button:hover {
+      transform: translateY(-3px);
+      background-position: 100% 100%;
+      box-shadow: 0 8px 30px rgba(52, 152, 219, 0.24);
+    }
+    .cta-button-alt { border-color: rgba(211, 47, 47, 0.35); background: linear-gradient(135deg, #2e1a1a, #3e1621, #600f0f); }
+    .cta-button-alt:hover { box-shadow: 0 8px 30px rgba(211, 47, 47, 0.25); }
+    .cta-label { flex: 0 0 auto; font-size: 1.15rem; font-weight: 900; white-space: nowrap; }
+    .cta-description { flex: 1; font-size: 0.77rem; line-height: 1.55; opacity: 0.76; }
+    .cta-arrow { font-size: 1.7rem; font-weight: 300; opacity: 0.65; transition: transform 0.2s ease, opacity 0.2s ease; }
+    .cta-button:hover .cta-arrow { transform: translateX(4px); opacity: 1; }
+
+    .closing {
+      padding: 0.5rem 1rem 1rem;
+      text-align: center;
+    }
+    .closing h2 {
+      margin: 0 0 1.2rem;
+      padding: 0;
+      border: 0;
+      color: var(--heading);
+      font-size: clamp(1.8rem, 4vw, 2.25rem);
+      font-weight: 950;
+      line-height: 1.35;
+    }
+    .closing > p { max-width: 780px; margin-left: auto; margin-right: auto; }
+    .closing-slogan {
+      margin-top: 1.5rem !important;
+      margin-bottom: 1.5rem !important;
+      color: var(--red);
+      font-size: clamp(1.25rem, 3vw, 1.55rem);
+      font-weight: 900;
+      line-height: 1.55;
+    }
+    .closing-final {
+      padding-top: 1.4rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .landing-footer {
+      padding: 1rem 2rem 2rem;
+      border-top: 1px solid var(--border);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    .footer-inner { max-width: 1100px; margin: 0 auto; }
+    .footer-brand { margin-bottom: 1.8rem; text-align: center; }
+    .footer-mark {
+      width: 74px;
+      height: 74px;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 0.65rem;
+      border-radius: 22px;
+      background: var(--red-soft);
+      color: var(--red);
+    }
+    .footer-mark svg { width: 52px; height: 52px; }
+    .footer-title { margin: 0; color: var(--heading); font-size: 1.25rem; font-weight: 850; }
+    .footer-tagline { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.8rem; }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 2.5rem;
+      margin-bottom: 1.8rem;
+    }
+    .footer-column { min-width: 160px; }
+    .footer-column h3 {
+      margin: 0 0 0.45rem;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+    }
+    .footer-column ul { margin: 0; padding: 0; list-style: none; }
+    .footer-column li { margin: 0.2rem 0; }
+    .footer-column a, .footer-link-button {
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--link);
+      font-size: 0.8rem;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .footer-column a:hover, .footer-link-button:hover { text-decoration: underline; }
+    .footer-legal {
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.72rem;
+      text-align: center;
+    }
+    .footer-legal p { margin: 0.2rem 0; }
+
+    .faq-list { display: grid; gap: 0.65rem; }
+    .faq-item {
+      border: 1px solid var(--border);
+      border-radius: 0.7rem;
+      background: var(--surface);
+      overflow: hidden;
+      transition: border-color 0.2s ease;
+    }
+    .faq-item[open] { border-color: color-mix(in srgb, var(--red) 45%, var(--border)); }
+    .faq-item summary {
+      position: relative;
+      padding: 0.95rem 3.25rem 0.95rem 1.2rem;
+      color: var(--heading);
+      font-weight: 750;
+      line-height: 1.6;
+      list-style: none;
+      cursor: pointer;
+    }
+    .faq-item summary::-webkit-details-marker { display: none; }
+    .faq-item summary::after {
+      content: "+";
+      position: absolute;
+      right: 1.1rem;
+      top: 50%;
+      color: var(--red);
+      font-size: 1.45rem;
+      font-weight: 400;
+      transform: translateY(-50%);
+      transition: transform 0.2s ease;
+    }
+    .faq-item[open] summary::after { transform: translateY(-50%) rotate(45deg); }
+    .faq-answer { padding: 0 1.2rem 1.05rem; color: var(--muted); font-size: 0.9rem; }
+    .faq-answer p { margin: 0; }
+
+    .quote-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; }
+    .quote-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+      margin: 0;
+      padding: 1.35rem;
+      border: 1px solid var(--border);
+      border-radius: 0.8rem;
+      background: var(--surface);
+      box-shadow: 0 2px 12px var(--shadow);
+    }
+    .quote-card blockquote { margin: 0; color: var(--heading); font-size: 1rem; font-weight: 750; line-height: 1.7; }
+    .quote-card blockquote::before { content: "“"; display: block; height: 1.5rem; color: var(--red); font-size: 2.6rem; font-weight: 900; line-height: 1; }
+    .quote-copy {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.35rem 0.7rem;
+      border: 1px solid var(--border);
+      border-radius: 2rem;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .quote-copy:hover { border-color: var(--red); color: var(--red); }
+    .quote-copy svg { width: 14px; height: 14px; }
+
+    .share-dialog {
+      width: min(92vw, 480px);
+      padding: 1.7rem;
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      background: var(--surface);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.3);
+      color: var(--text);
+    }
+    .share-dialog::backdrop { background: rgba(10, 14, 20, 0.65); backdrop-filter: blur(4px); }
+    .dialog-close {
+      position: absolute;
+      top: 0.7rem;
+      right: 0.7rem;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--muted);
+      font-size: 1.4rem;
+      cursor: pointer;
+    }
+    .dialog-close:hover { background: var(--red-soft); color: var(--red); }
+    .dialog-icon {
+      width: 54px;
+      height: 54px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 0.9rem;
+      border-radius: 0.9rem;
+      background: #07a650;
+      color: #fff;
+    }
+    .dialog-icon svg { width: 32px; height: 32px; }
+    .dialog-title { margin: 0 0 0.65rem; color: var(--heading); font-size: 1.35rem; line-height: 1.4; }
+    .dialog-description { color: var(--muted); font-size: 0.86rem; }
+    .share-link-row { display: flex; gap: 0.5rem; margin: 1.1rem 0; }
+    .share-link-row input {
+      min-width: 0;
+      flex: 1;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      background: var(--background);
+      color: var(--text);
+      font: 0.75rem var(--code-font);
+    }
+    .dialog-actions { display: grid; gap: 0.65rem; }
+    .dialog-action {
+      padding: 0.72rem 1rem;
+      border: 1px solid transparent;
+      border-radius: 0.55rem;
+      font-size: 0.83rem;
+      font-weight: 750;
+      cursor: pointer;
+    }
+    .dialog-action-primary { background: #07a650; color: #fff; }
+    .dialog-action-secondary { border-color: var(--border); background: transparent; color: var(--text); }
+    .dialog-note { margin: 0.85rem 0 0; color: var(--muted); font-size: 0.7rem; text-align: center; }
+
+    .embed-section { scroll-margin-top: 1.5rem; }
+    .embed-intro { max-width: 820px; color: var(--muted); }
+    .embed-target {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem 0.7rem;
+      align-items: baseline;
+      margin: 1rem 0;
+      padding: 0.75rem 1rem;
+      border-left: 3px solid var(--red);
+      border-radius: 0 0.5rem 0.5rem 0;
+      background: var(--red-softer);
+      font-size: 0.76rem;
+    }
+    .embed-target code { color: var(--red); font-family: var(--code-font); overflow-wrap: anywhere; }
+    .embed-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; margin: 1.2rem 0 0.75rem; }
+    .embed-control-label { color: var(--heading); font-size: 0.82rem; font-weight: 750; }
+    .embed-style-options { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+    .embed-style-button {
+      padding: 0.42rem 0.85rem;
+      border: 1px solid var(--border);
+      border-radius: 2rem;
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+    }
+    .embed-style-button:hover { border-color: var(--red); color: var(--red); }
+    .embed-style-button.is-active { border-color: var(--red); background: var(--red); color: #fff; }
+    .embed-preview {
+      position: relative;
+      min-height: 175px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2.4rem 1.2rem 1.2rem;
+      border: 1px dashed var(--border);
+      border-radius: 0.8rem;
+      background: color-mix(in srgb, var(--surface) 70%, var(--background));
+      overflow: hidden;
+    }
+    .embed-preview-label {
+      position: absolute;
+      top: 0.55rem;
+      left: 0.8rem;
+      color: var(--muted);
+      font-size: 0.64rem;
+      font-weight: 750;
+      letter-spacing: 0.1em;
+    }
+    #embed-preview-content { width: 100%; display: flex; justify-content: center; }
+    #embed-preview-content > a { max-width: 100%; }
+    .embed-code-box { margin-top: 1rem; border: 1px solid #303842; border-radius: 0.8rem; background: #11151a; overflow: hidden; }
+    .embed-code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.65rem 0.8rem 0.65rem 1rem;
+      border-bottom: 1px solid #303842;
+      background: #1b2129;
+      color: #d1d5dc;
+      font-size: 0.74rem;
+      font-weight: 750;
+    }
+    .embed-copy-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.35rem 0.65rem;
+      border: 1px solid #46505c;
+      border-radius: 0.4rem;
+      background: transparent;
+      color: #f2f4f7;
+      font-size: 0.68rem;
+      cursor: pointer;
+    }
+    .embed-copy-button:hover { border-color: #ff6659; color: #ff8a80; }
+    .embed-copy-button svg { width: 14px; height: 14px; }
+    .embed-code {
+      max-height: 330px;
+      margin: 0;
+      padding: 1rem;
+      overflow: auto;
+      color: #d7dee8;
+      font: 12px/1.65 var(--code-font);
+      tab-size: 2;
+      white-space: pre;
+    }
+    .embed-note { margin: 0.65rem 0 0; color: var(--muted); font-size: 0.72rem; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 1.5rem;
+      z-index: 100;
+      max-width: calc(100% - 2rem);
+      padding: 0.7rem 1.1rem;
+      border: 1px solid var(--border);
+      border-radius: 0.65rem;
+      background: var(--heading);
+      box-shadow: 0 8px 30px var(--shadow);
+      color: var(--background);
+      font-size: 0.8rem;
+      font-weight: 650;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 12px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (min-width: 900px) {
+      body { font-size: 19px; }
+      .hero { padding-top: 3.2rem; }
+    }
+
+    @media (max-width: 760px) {
+      main { padding: 1rem 1.25rem; }
+      .topbar { padding: 0.65rem 1rem; }
+      .hero { padding-top: 2rem; }
+      h1 { letter-spacing: -0.035em; }
+      .impact-cards, .cta-banner, .quote-grid { grid-template-columns: 1fr; }
+      .section-heading, section > h2 { font-size: 1.4rem; }
+      .trap-card { padding: 0.85rem 0.8rem; border-left-width: 4px; }
+      .tactics-list li { padding-right: 0.45rem; padding-left: 2.8rem; }
+      .tactics-list li::before { left: 0.35rem; }
+      .impact-card { padding: 1.25rem; }
+      .safety-card { padding: 1.25rem 1.2rem 0.1rem; }
+      .pull-quote { padding: 1rem 1.1rem; font-size: 1.02rem; }
+      .cta-button { min-height: 104px; }
+      .closing { padding-left: 0; padding-right: 0; }
+      .landing-footer { padding-left: 1.25rem; padding-right: 1.25rem; }
+    }
+
+    @media (max-width: 480px) {
+      body { font-size: 16px; }
+      .language-label { font-size: 0.72rem; }
+      .hero-kicker { font-size: 0.68rem; letter-spacing: 0.1em; }
+      .hero-statement { padding: 1.35rem 1rem 1.2rem; }
+      .statement-sub { letter-spacing: 0.1em; }
+      .share-pill { padding: 0.46rem 0.8rem; font-size: 0.7rem; }
+      .demand-item { gap: 0.75rem; padding: 0.95rem; }
+      .demand-number { width: 1.8rem; height: 1.8rem; }
+      .cta-button { flex-wrap: wrap; gap: 0.45rem 0.8rem; padding: 1.2rem; }
+      .cta-description { flex-basis: calc(100% - 2rem); }
+      .cta-arrow { margin-left: auto; }
+      .footer-links { gap: 1.5rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="切换深色模式" title="切换深色模式">
+      <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"></circle>
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"></path>
+      </svg>
+      <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"></path>
+      </svg>
+    </button>
+    <label class="language-label">
+      <svg class="language-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"></path>
+      </svg>
+      <select id="language-select" aria-label="选择页面语言">
+        <option value="zh-CN">简体中文</option>
+        <option value="zh-TW">繁體中文</option>
+        <option value="en">English</option>
+      </select>
+      <svg class="language-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 10 5 5 5-5"></path></svg>
+    </label>
+  </header>
+
+  <main>
+    <article id="letter-content">
+      <header class="hero">
+        <p class="hero-kicker">保持手机开放 · 公开抗议</p>
+        <h1>我们的设备，<br>不该由厂商替我们上锁</h1>
+        <div class="hero-statement" aria-label="这不是安全，这是控制权转移">
+          <p class="statement-main">这不是“安全”</p>
+          <p class="statement-sub">这是控制权转移</p>
+        </div>
+        <p class="hero-sub">一份关于 Bootloader 解锁权与手机控制权的公开抗议。我们购买一部手机，买到的应当是一台可以由自己安装、运行、维修和长期使用的计算设备，而不是一台厂商保留最终审批权、随时可以远程收紧的“租用终端”。</p>
+        <p class="hero-sub" style="margin-top: 1rem;">今天，越来越多的手机厂商把 Bootloader 解锁——也就是常说的“解 BL 锁”——从一项用户可自主选择的技术操作，变成了层层设卡、处处刁难的审批流程：等待期、社区等级、答题考试、名额限制、账号绑定、地域限制、保修威胁、工具不公开、解锁后功能受限，甚至事后通过系统更新重新收紧控制。</p>
+        <a class="scroll-cue no-copy" href="#tactics" aria-label="向下阅读厂商正在怎样刁难用户">
+          <span class="scroll-label" data-open-i18n="continueReading">继续阅读</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+        </a>
+        <div class="no-copy">
+          <p class="share-heading" data-open-i18n="shareThis">分享这份公开抗议</p>
+          <div class="share-row">
+            <button class="share-pill share-wechat" type="button" data-wechat-share>
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.7 3C5.5 3 2 5.8 2 9.2c0 2 1.1 3.7 2.8 4.9l-.7 2.3 2.6-1.3c.9.3 1.9.4 3 .4h.5a6.4 6.4 0 0 1-.2-1.6c0-3.4 3.3-6.1 7.4-6.1h.6C17.1 5 13.8 3 9.7 3Zm-3 3.8a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm6 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2ZM22 13.8c0-2.8-2.9-5-6.4-5s-6.4 2.2-6.4 5 2.9 5 6.4 5c.8 0 1.6-.1 2.3-.3l2.2 1.1-.6-1.9A4.8 4.8 0 0 0 22 13.8Zm-8.5-1.6a.9.9 0 1 1 0-1.8.9.9 0 0 1 0 1.8Zm4.2 0a.9.9 0 1 1 0-1.8.9.9 0 0 1 0 1.8Z"></path></svg>
+              微信
+            </button>
+            <a class="share-pill share-qq" data-share-network="qq" href="https://connect.qq.com/widget/shareqq/index.html" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c-3 0-5 2.7-5 6.1 0 .7.1 1.4.3 2-1.4 1.5-2.2 3.4-2.2 5 0 .7.2 1.3.5 1.7l-1.1 1.4c-.5.6 0 1.3.7 1l2-.8c1.1.9 2.7 1.5 4.8 1.5s3.7-.6 4.8-1.5l2 .8c.7.3 1.2-.4.7-1l-1.1-1.4c.3-.4.5-1 .5-1.7 0-1.6-.8-3.5-2.2-5 .2-.6.3-1.3.3-2 0-3.4-2-6.1-5-6.1Zm-2.2 5.5a1 1 0 1 1 0 2 1 1 0 0 1 0-2Zm4.4 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2ZM8 16c1.1 1.1 2.4 1.6 4 1.6s2.9-.5 4-1.6c-1 .3-2.1.4-4 .4s-3-.1-4-.4Z"></path></svg>
+              QQ
+            </a>
+            <a class="share-pill share-weibo" data-share-network="weibo" href="https://service.weibo.com/share/share.php" target="_blank" rel="noopener noreferrer" aria-label="分享到微博">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10.2 20.1c-4.2 0-7.7-2-7.7-4.6 0-1.5 1-3.2 2.8-4.8 2.4-2.2 5-3 6.2-2.1.7.5.7 1.3.4 2.3 2.5-.6 4.4.1 4.4 1.5 0 .6-.3 1.2-.8 1.8 1.7.5 2.8 1.5 2.8 2.7 0 2.1-3.4 3.2-8.1 3.2Zm-.3-1.5c3.2.2 5.8-.9 5.9-2.5.1-1.5-2.2-2.8-5.4-3-3.2-.2-5.8.9-5.9 2.5-.1 1.5 2.2 2.8 5.4 3Zm.2-3.1c.8.5 1 1.4.5 2-.5.7-1.5.8-2.3.3-.8-.5-1-1.4-.5-2 .5-.7 1.5-.8 2.3-.3Zm3.9-6.8c-.4.1-.7-.2-.6-.6.3-1.4 1.7-2.3 3.1-2 1.4.3 2.2 1.6 1.9 3-.1.4-.5.6-.8.4-.3-.1-.5-.4-.4-.8.2-.8-.3-1.6-1.1-1.8-.8-.2-1.7.3-1.9 1.1 0 .3-.1.5-.2.7Z"></path></svg>
+              微博
+            </a>
+            <a class="share-pill share-x" data-share-network="x" href="https://x.com/intent/post" target="_blank" rel="noopener noreferrer" aria-label="分享到 X">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.8L22 21h-6.3l-4.9-6.4L5.2 21H2.1l7.3-8.3L2 3h6.4l4.4 5.9L17.8 3Zm-1.1 16.1h1.7L7.4 4.8H5.6l11.1 14.3Z"></path></svg>
+              X
+            </a>
+            <a class="share-pill share-telegram" data-share-network="telegram" href="https://t.me/share/url" target="_blank" rel="noopener noreferrer" aria-label="分享到 Telegram">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m21.4 3.3-18 7c-1.2.5-1.2 1.2-.2 1.5l4.6 1.4 1.8 5.5c.2.6.1.9.8.9.5 0 .7-.2 1-.5l2.2-2.1 4.6 3.4c.8.5 1.4.2 1.6-.8l2.9-13.7c.3-1.2-.4-1.8-1.3-1.4ZM8.5 13l9.7-6.1c.5-.3.9-.1.5.2l-8 7.3-.3 3.2L8.5 13Z"></path></svg>
+              Telegram
+            </a>
+            <button class="share-pill share-system" type="button" data-share-page>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"></path></svg>
+              <span data-open-i18n="systemShare">系统分享</span>
+            </button>
+            <button class="share-pill share-copy" type="button" data-copy-link>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.1 1.1"></path><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.1-1.1"></path></svg>
+              <span data-open-i18n="copyLink">复制链接</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <section id="tactics" aria-labelledby="tactics-title">
+        <h2 id="tactics-title">厂商正在怎样刁难用户？</h2>
+        <div class="trap-card">
+          <ol class="tactics-list">
+            <li><strong>设置漫长等待期：</strong>想解锁，先等几天、几周甚至更久。</li>
+            <li><strong>要求社区等级和活跃度：</strong>把技术权利变成论坛积分任务。</li>
+            <li><strong>强制答题考试：</strong>用厂商单方面制定的规则筛选“合格用户”。</li>
+            <li><strong>限制解锁名额：</strong>把本应属于设备所有者的权利变成稀缺配额。</li>
+            <li><strong>绑定账号、设备和地域：</strong>让解锁权随账号和销售区域被切割。</li>
+            <li><strong>以保修相威胁：</strong>用售后恐惧阻止用户行使对硬件的处分权。</li>
+            <li><strong>不公开解锁工具和标准：</strong>流程不透明，拒绝理由不明确，申诉渠道形同虚设。</li>
+            <li><strong>解锁后功能阉割：</strong>相机算法、支付功能、系统更新被限制，变相惩罚解锁。</li>
+            <li><strong>远程重新上锁：</strong>系统更新或服务端策略可以改变用户已经作出的选择。</li>
+          </ol>
+        </div>
+        <blockquote class="pull-quote">
+          <p>这些手段的共同效果只有一个：厂商保留最终否决权，用户只在厂商允许的范围内“拥有”自己的手机。</p>
+        </blockquote>
+      </section>
+
+      <section id="impact" aria-labelledby="impact-title">
+        <h2 id="impact-title">为什么这不可接受？</h2>
+        <div class="impact-cards">
+          <article class="impact-card impact-user">
+            <h3>对用户而言</h3>
+            <p>手机是私人财产。能否安装其他操作系统、能否刷入开源固件、能否在厂商停止更新后继续使用设备，理应属于用户自主决定的范围。厂商可以把风险讲清楚，但不能把审批权永久握在自己手里。</p>
+          </article>
+          <article class="impact-card impact-developer">
+            <h3>对开发者而言</h3>
+            <p>Bootloader 是测试系统、移植开源系统、开发底层软件和延长设备寿命的重要入口。把解锁变成高门槛审批，等于把大量创新挡在门外。</p>
+          </article>
+          <article class="impact-card impact-repair">
+            <h3>对维修与环保而言</h3>
+            <p>不可解锁、不可刷机、不可恢复的设备更容易被提前判死刑。厂商停止支持后，用户无法通过社区系统延续设备寿命，最终制造更多电子垃圾。</p>
+          </article>
+          <article class="impact-card impact-sovereignty">
+            <h3>对国家与数字主权而言</h3>
+            <p>当一部设备的系统安装权完全依赖某家厂商的账号、服务器和商业策略时，关键软件、政务应用和个人数据环境的自主性都会被削弱。今天限制的是刷机，明天限制的可能是更多东西。</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="safety" aria-labelledby="safety-title">
+        <h2 id="safety-title">“为了安全”不是万能的理由</h2>
+        <div class="safety-card">
+          <p>厂商常说，锁住 Bootloader 是为了安全、防盗、保护支付环境。我们理解风险控制的需要，但安全不能成为剥夺用户选择权的万能借口。</p>
+          <p>真正负责任的做法，是提供清晰、透明、可预期、可申诉的解锁机制，而不是用等待期、考试、名额和保修威胁把用户挡在门外。安全应当通过技术提示、风险告知、可恢复机制和法律责任来解决，而不是通过厂商单方面审批来解决。</p>
+          <blockquote class="pull-quote">
+            <p>用户可以接受“解锁有风险”的提示，但不能接受“解锁需厂商批准”。</p>
+          </blockquote>
+        </div>
+      </section>
+
+      <section id="faq" class="no-copy" aria-labelledby="faq-title">
+        <h2 id="faq-title">常见问题</h2>
+        <div class="faq-list">
+          <details class="faq-item" name="phone-open-faq" open>
+            <summary>Bootloader 解锁是什么？</summary>
+            <div class="faq-answer"><p>Bootloader 是设备启动时加载操作系统的关键环节。解锁后，用户可以安装第三方系统或开源固件，也通常需要承担相应的安全与稳定性风险。</p></div>
+          </details>
+          <details class="faq-item" name="phone-open-faq">
+            <summary>要求解锁，是否意味着忽视安全？</summary>
+            <div class="faq-answer"><p>不是。我们支持清晰的风险提示、可恢复机制与合理的安全设计，反对的是以安全为名，把最终审批权永久留在厂商手中。</p></div>
+          </details>
+          <details class="faq-item" name="phone-open-faq">
+            <summary>为什么厂商停止更新后仍需要解锁？</summary>
+            <div class="faq-answer"><p>社区系统和开源固件可能让设备在官方支持结束后继续获得维护，从而延长设备寿命，减少电子垃圾。</p></div>
+          </details>
+          <details class="faq-item" name="phone-open-faq">
+            <summary>普通用户可以做什么？</summary>
+            <div class="faq-answer"><p>阅读并分享这份公开抗议，向厂商和监管机构表达对透明解锁机制的支持，也可以把完整文字复制到你所在的社区。</p></div>
+          </details>
+        </div>
+      </section>
+
+      <section id="demands" aria-labelledby="demands-title">
+        <h2 id="demands-title">我们要求：</h2>
+        <ol class="demands-list">
+          <li class="demand-item">
+            <span class="demand-number" aria-hidden="true"></span>
+            <span class="demand-text">承认用户对已购设备的 Bootloader 解锁权，不得以账号等级、社区积分、考试、名额等方式变相剥夺。</span>
+          </li>
+          <li class="demand-item">
+            <span class="demand-number" aria-hidden="true"></span>
+            <span class="demand-text">建立透明、统一、可申诉的解锁标准，公开流程、条件、拒绝理由和救济渠道。</span>
+          </li>
+          <li class="demand-item">
+            <span class="demand-number" aria-hidden="true"></span>
+            <span class="demand-text">不得以保修、售后、账号或支付功能相要挟，阻止用户解锁或惩罚解锁用户。</span>
+          </li>
+          <li class="demand-item">
+            <span class="demand-number" aria-hidden="true"></span>
+            <span class="demand-text">公开必要的解锁工具和技术文档，允许用户安装第三方系统和开源固件。</span>
+          </li>
+          <li class="demand-item">
+            <span class="demand-number" aria-hidden="true"></span>
+            <span class="demand-text">禁止通过系统更新或远程服务重新上锁，改变用户已经作出的设备控制选择。</span>
+          </li>
+          <li class="demand-item">
+            <span class="demand-number" aria-hidden="true"></span>
+            <span class="demand-text">与用户、开发者、维修行业、开源社区和监管机构进行公开对话，制定真正尊重设备所有权的规则。</span>
+          </li>
+        </ol>
+      </section>
+
+      <section id="shareable-views" class="no-copy" aria-labelledby="views-title">
+        <h2 id="views-title">分享一个观点</h2>
+        <div class="quote-grid">
+          <figure class="quote-card">
+            <blockquote><p>用户购买的是设备，不是厂商的永久审批权。</p></blockquote>
+            <button class="quote-copy" type="button" data-copy-quote><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg><span data-open-i18n="copyQuote">复制观点</span></button>
+          </figure>
+          <figure class="quote-card">
+            <blockquote><p>安全不能成为剥夺用户选择权的万能借口。</p></blockquote>
+            <button class="quote-copy" type="button" data-copy-quote><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg><span data-open-i18n="copyQuote">复制观点</span></button>
+          </figure>
+          <figure class="quote-card">
+            <blockquote><p>保持手机开放。把选择权还给设备所有者。</p></blockquote>
+            <button class="quote-copy" type="button" data-copy-quote><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg><span data-open-i18n="copyQuote">复制观点</span></button>
+          </figure>
+        </div>
+      </section>
+
+      <section class="closing" aria-labelledby="closing-title">
+        <h2 id="closing-title">保持手机开放</h2>
+        <p>我们不是在要求厂商替用户承担无限风险。我们是在要求厂商承认一个基本事实：用户购买的是设备，不是厂商的永久审批权。</p>
+        <p>当 Bootloader 被锁死，锁住的不只是刷机入口，还有维修权、软件自由、设备寿命和数字自主。</p>
+        <p class="closing-slogan">保持手机开放。<br>把选择权还给设备所有者。</p>
+        <p class="closing-final">如果你的手机不允许你决定它运行什么，那么你拥有的可能只是使用许可，而不是一台真正属于你的计算机。</p>
+      </section>
+    </article>
+
+    <div class="cta-banner no-copy" aria-label="参与行动">
+      <button class="cta-button" type="button" data-share-page>
+        <span class="cta-label" data-open-i18n="shareProtest">分享这份抗议</span>
+        <span class="cta-description" data-open-i18n="shareDescription">让更多人看见设备所有权的重要性</span>
+        <span class="cta-arrow" aria-hidden="true">→</span>
+      </button>
+      <button class="cta-button cta-button-alt" type="button" data-copy-letter>
+        <span class="cta-label" data-open-i18n="copyLetter">复制公开抗议</span>
+        <span class="cta-description" data-open-i18n="copyLetterDescription">复制完整文字，发布到你所在的社区</span>
+        <span class="cta-arrow" aria-hidden="true">→</span>
+      </button>
+    </div>
+
+    <section id="embed" class="embed-section no-copy" aria-labelledby="embed-title">
+      <h2 id="embed-title" data-open-i18n="embedTitle">在自己的网站上加入这份呼吁</h2>
+      <p class="embed-intro" data-open-i18n="embedIntro">选择一种样式，复制代码并粘贴到网页中需要显示的位置。组件会显示呼吁文字，点击后在新窗口打开本页面。</p>
+      <div class="embed-target">
+        <span data-open-i18n="embedTarget">跳转地址（自动使用当前域名与页面路径）</span>
+        <code id="embed-target"></code>
+      </div>
+      <div class="embed-controls">
+        <span class="embed-control-label" data-open-i18n="embedStyleLabel">选择组件样式</span>
+        <div class="embed-style-options" role="group" aria-label="选择组件样式">
+          <button class="embed-style-button is-active" type="button" data-embed-style="banner" aria-pressed="true" data-open-i18n="embedBanner">横幅</button>
+          <button class="embed-style-button" type="button" data-embed-style="card" aria-pressed="false" data-open-i18n="embedCard">卡片</button>
+          <button class="embed-style-button" type="button" data-embed-style="minimal" aria-pressed="false" data-open-i18n="embedMinimal">极简文字</button>
+        </div>
+      </div>
+      <div class="embed-preview">
+        <span class="embed-preview-label" data-open-i18n="embedPreview">实时预览</span>
+        <div id="embed-preview-content"></div>
+      </div>
+      <div class="embed-code-box">
+        <div class="embed-code-header">
+          <span data-open-i18n="embedCode">嵌入代码</span>
+          <button class="embed-copy-button" type="button" data-copy-embed>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg>
+            <span data-open-i18n="copyEmbed">复制代码</span>
+          </button>
+        </div>
+        <pre class="embed-code" tabindex="0"><code id="embed-code"></code></pre>
+      </div>
+      <p class="embed-note" data-open-i18n="embedNote">无需任何依赖，直接粘贴到 HTML 中即可使用。</p>
+    </section>
+
+    <div class="no-copy">
+      <p class="share-heading" data-open-i18n="returnChoice">把选择权还给设备所有者</p>
+      <div class="share-row">
+        <button class="share-pill share-wechat" type="button" data-wechat-share>微信</button>
+        <a class="share-pill share-qq" data-share-network="qq" href="https://connect.qq.com/widget/shareqq/index.html" target="_blank" rel="noopener noreferrer">QQ</a>
+        <a class="share-pill share-weibo" data-share-network="weibo" href="https://service.weibo.com/share/share.php" target="_blank" rel="noopener noreferrer">微博</a>
+        <button class="share-pill share-system" type="button" data-share-page data-open-i18n="systemShare">系统分享</button>
+        <a class="share-pill share-x" data-share-network="x" href="https://x.com/intent/post" target="_blank" rel="noopener noreferrer">X</a>
+        <a class="share-pill share-telegram" data-share-network="telegram" href="https://t.me/share/url" target="_blank" rel="noopener noreferrer">Telegram</a>
+        <button class="share-pill share-copy" type="button" data-copy-link data-open-i18n="copyLink">复制链接</button>
+      </div>
+    </div>
+  </main>
+
+  <footer class="landing-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <div class="footer-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="16" y="4" width="32" height="56" rx="7"></rect>
+            <path d="M25 11h14M28 54h8"></path>
+            <path d="M27 31v-4a5 5 0 0 1 9-3"></path>
+            <rect x="24" y="30" width="17" height="13" rx="2.5"></rect>
+            <path d="M32.5 35v3"></path>
+          </svg>
+        </div>
+        <p class="footer-title">保持手机开放</p>
+        <p class="footer-tagline">我们的设备，不该由厂商替我们上锁</p>
+      </div>
+      <div class="footer-links">
+        <nav class="footer-column" aria-label="阅读页面">
+          <h3 data-open-i18n="readHeading">阅读</h3>
+          <ul>
+            <li><a href="#tactics" data-open-i18n="footerTactics">厂商的限制手段</a></li>
+            <li><a href="#impact" data-open-i18n="footerImpact">为什么不可接受</a></li>
+            <li><a href="#safety" data-open-i18n="footerSafety">安全不是万能理由</a></li>
+            <li><a href="#faq" data-open-i18n="footerFaq">常见问题</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-column" aria-label="参与行动">
+          <h3 data-open-i18n="actionHeading">行动</h3>
+          <ul>
+            <li><a href="#demands" data-open-i18n="footerDemands">查看六项要求</a></li>
+            <li><a href="#embed" data-open-i18n="footerEmbed">嵌入网站</a></li>
+            <li><button class="footer-link-button" type="button" data-share-page data-open-i18n="shareProtest">分享这份抗议</button></li>
+            <li><button class="footer-link-button" type="button" data-copy-letter data-open-i18n="copyLetter">复制公开抗议</button></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-legal">
+        <p>保持手机开放 · 把选择权还给设备所有者</p>
+        <p>本页面无追踪、无 Cookie，不收集任何个人数据。</p>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="share-dialog" id="wechat-dialog" aria-labelledby="wechat-dialog-title">
+    <button class="dialog-close" type="button" data-close-dialog aria-label="关闭">×</button>
+    <div class="dialog-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.7 3C5.5 3 2 5.8 2 9.2c0 2 1.1 3.7 2.8 4.9l-.7 2.3 2.6-1.3c.9.3 1.9.4 3 .4h.5a6.4 6.4 0 0 1-.2-1.6c0-3.4 3.3-6.1 7.4-6.1h.6C17.1 5 13.8 3 9.7 3ZM22 13.8c0-2.8-2.9-5-6.4-5s-6.4 2.2-6.4 5 2.9 5 6.4 5c.8 0 1.6-.1 2.3-.3l2.2 1.1-.6-1.9A4.8 4.8 0 0 0 22 13.8Z"></path></svg>
+    </div>
+    <h2 class="dialog-title" id="wechat-dialog-title" data-open-i18n="wechatTitle">分享到微信</h2>
+    <p class="dialog-description" data-open-i18n="wechatDescription">微信不支持从网页直接分享链接。复制链接后打开微信，粘贴给好友或群聊即可。</p>
+    <div class="share-link-row">
+      <input id="wechat-link" type="text" readonly aria-label="页面链接">
+      <button class="dialog-action dialog-action-secondary" type="button" data-copy-wechat-link data-open-i18n="copyShort">复制</button>
+    </div>
+    <div class="dialog-actions">
+      <button class="dialog-action dialog-action-primary" type="button" data-open-wechat data-open-i18n="copyAndOpenWechat">复制链接并打开微信</button>
+    </div>
+    <p class="dialog-note" data-open-i18n="wechatNote">如未自动打开，请手动启动微信后粘贴链接。</p>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const themeToggle = document.getElementById('theme-toggle');
+      const languageSelect = document.getElementById('language-select');
+      const toast = document.getElementById('toast');
+      const wechatDialog = document.getElementById('wechat-dialog');
+      const wechatLink = document.getElementById('wechat-link');
+      const supportedLanguages = ['zh-CN', 'zh-TW', 'en'];
+      let currentLanguage = 'zh-CN';
+      let toastTimer;
+
+      const translations = {
+        'zh-TW': {
+          metaTitle: '保持手機開放：我們的設備，不該由廠商替我們上鎖',
+          metaDescription: '保持手機開放：一份關於 Bootloader 解鎖權、手機控制權與裝置所有權的公開抗議。',
+          ogDescription: '使用者購買的是裝置，不是廠商的永久審批權。把選擇權還給裝置所有者。',
+          shareText: '把選擇權還給裝置所有者。',
+          heroKicker: '保持手機開放 · 公開抗議',
+          heroTitle: '我們的設備，<br>不該由廠商替我們上鎖',
+          statementMain: '這不是「安全」',
+          statementSub: '這是控制權轉移',
+          heroParagraphs: [
+            '一份關於 Bootloader 解鎖權與手機控制權的公開抗議。我們購買一部手機，買到的應當是一台可以由自己安裝、執行、維修和長期使用的運算裝置，而不是一台廠商保留最終審批權、隨時可以遠端收緊的「租用終端」。',
+            '今天，越來越多手機廠商把 Bootloader 解鎖——也就是常說的「解 BL 鎖」——從一項使用者可自主選擇的技術操作，變成層層設卡、處處刁難的審批流程：等待期、社群等級、答題考試、名額限制、帳號綁定、地域限制、保固威脅、工具不公開、解鎖後功能受限，甚至事後透過系統更新重新收緊控制。'
+          ],
+          tacticsTitle: '廠商正在怎樣刁難使用者？',
+          tactics: [
+            '<strong>設定漫長等待期：</strong>想解鎖，先等幾天、幾週甚至更久。',
+            '<strong>要求社群等級和活躍度：</strong>把技術權利變成論壇積分任務。',
+            '<strong>強制答題考試：</strong>用廠商單方面制定的規則篩選「合格使用者」。',
+            '<strong>限制解鎖名額：</strong>把本應屬於裝置所有者的權利變成稀缺配額。',
+            '<strong>綁定帳號、裝置和地域：</strong>讓解鎖權隨帳號和銷售區域被切割。',
+            '<strong>以保固相威脅：</strong>用售後恐懼阻止使用者行使對硬體的處分權。',
+            '<strong>不公開解鎖工具和標準：</strong>流程不透明，拒絕理由不明確，申訴管道形同虛設。',
+            '<strong>解鎖後功能閹割：</strong>相機演算法、支付功能、系統更新被限制，變相懲罰解鎖。',
+            '<strong>遠端重新上鎖：</strong>系統更新或伺服端策略可以改變使用者已經作出的選擇。'
+          ],
+          tacticsQuote: '這些手段的共同效果只有一個：廠商保留最終否決權，使用者只在廠商允許的範圍內「擁有」自己的手機。',
+          impactTitle: '為什麼這不可接受？',
+          impactHeadings: ['對使用者而言', '對開發者而言', '對維修與環保而言', '對國家與數位主權而言'],
+          impactParagraphs: [
+            '手機是私人財產。能否安裝其他作業系統、能否刷入開源韌體、能否在廠商停止更新後繼續使用裝置，理應屬於使用者自主決定的範圍。廠商可以把風險講清楚，但不能把審批權永久握在自己手裡。',
+            'Bootloader 是測試系統、移植開源系統、開發底層軟體和延長裝置壽命的重要入口。把解鎖變成高門檻審批，等於把大量創新擋在門外。',
+            '不可解鎖、不可刷機、不可恢復的裝置更容易被提前判死刑。廠商停止支援後，使用者無法透過社群系統延續裝置壽命，最終製造更多電子垃圾。',
+            '當一部裝置的系統安裝權完全依賴某家廠商的帳號、伺服器和商業策略時，關鍵軟體、政務應用和個人資料環境的自主性都會被削弱。今天限制的是刷機，明天限制的可能是更多東西。'
+          ],
+          safetyTitle: '「為了安全」不是萬能的理由',
+          safetyParagraphs: [
+            '廠商常說，鎖住 Bootloader 是為了安全、防盜、保護支付環境。我們理解風險控制的需要，但安全不能成為剝奪使用者選擇權的萬能藉口。',
+            '真正負責任的做法，是提供清晰、透明、可預期、可申訴的解鎖機制，而不是用等待期、考試、名額和保固威脅把使用者擋在門外。安全應當透過技術提示、風險告知、可恢復機制和法律責任來解決，而不是透過廠商單方面審批來解決。'
+          ],
+          safetyQuote: '使用者可以接受「解鎖有風險」的提示，但不能接受「解鎖需廠商批准」。',
+          faqTitle: '常見問題',
+          faqQuestions: ['Bootloader 解鎖是什麼？', '要求解鎖，是否意味著忽視安全？', '為什麼廠商停止更新後仍需要解鎖？', '普通使用者可以做什麼？'],
+          faqAnswers: [
+            'Bootloader 是裝置啟動時載入作業系統的關鍵環節。解鎖後，使用者可以安裝第三方系統或開源韌體，也通常需要承擔相應的安全與穩定性風險。',
+            '不是。我們支持清晰的風險提示、可恢復機制與合理的安全設計，反對的是以安全為名，把最終審批權永久留在廠商手中。',
+            '社群系統和開源韌體可能讓裝置在官方支援結束後繼續獲得維護，從而延長裝置壽命，減少電子垃圾。',
+            '閱讀並分享這份公開抗議，向廠商和監管機構表達對透明解鎖機制的支持，也可以把完整文字複製到你所在的社群。'
+          ],
+          demandsTitle: '我們要求：',
+          demands: [
+            '承認使用者對已購裝置的 Bootloader 解鎖權，不得以帳號等級、社群積分、考試、名額等方式變相剝奪。',
+            '建立透明、統一、可申訴的解鎖標準，公開流程、條件、拒絕理由和救濟管道。',
+            '不得以保固、售後、帳號或支付功能相要挾，阻止使用者解鎖或懲罰解鎖使用者。',
+            '公開必要的解鎖工具和技術文件，允許使用者安裝第三方系統和開源韌體。',
+            '禁止透過系統更新或遠端服務重新上鎖，改變使用者已經作出的裝置控制選擇。',
+            '與使用者、開發者、維修行業、開源社群和監管機構進行公開對話，制定真正尊重裝置所有權的規則。'
+          ],
+          viewsTitle: '分享一個觀點',
+          quotes: ['使用者購買的是裝置，不是廠商的永久審批權。', '安全不能成為剝奪使用者選擇權的萬能藉口。', '保持手機開放。把選擇權還給裝置所有者。'],
+          closingTitle: '保持手機開放',
+          closing: [
+            '我們不是在要求廠商替使用者承擔無限風險。我們是在要求廠商承認一個基本事實：使用者購買的是裝置，不是廠商的永久審批權。',
+            '當 Bootloader 被鎖死，鎖住的不只是刷機入口，還有維修權、軟體自由、裝置壽命和數位自主。',
+            '保持手機開放。<br>把選擇權還給裝置所有者。',
+            '如果你的手機不允許你決定它執行什麼，那麼你擁有的可能只是使用許可，而不是一台真正屬於你的電腦。'
+          ],
+          footerTitle: '保持手機開放',
+          footerTagline: '我們的設備，不該由廠商替我們上鎖',
+          footerLegal: ['保持手機開放 · 把選擇權還給裝置所有者', '本頁面無追蹤、無 Cookie，不收集任何個人資料。'],
+          ui: {
+            continueReading: '繼續閱讀', shareThis: '分享這份公開抗議', systemShare: '系統分享', copyLink: '複製連結',
+            returnChoice: '把選擇權還給裝置所有者', shareProtest: '分享這份抗議', shareDescription: '讓更多人看見裝置所有權的重要性',
+            copyLetter: '複製公開抗議', copyLetterDescription: '複製完整文字，發佈到你所在的社群', copyQuote: '複製觀點',
+            readHeading: '閱讀', footerTactics: '廠商的限制手段', footerImpact: '為什麼不可接受', footerSafety: '安全不是萬能理由',
+            footerFaq: '常見問題', actionHeading: '行動', footerDemands: '查看六項要求', wechatTitle: '分享到微信',
+            wechatDescription: '微信不支援從網頁直接分享連結。複製連結後打開微信，貼上給好友或群聊即可。',
+            copyShort: '複製', copyAndOpenWechat: '複製連結並打開微信', wechatNote: '如未自動打開，請手動啟動微信後貼上連結。',
+            embedTitle: '在自己的網站加入這份呼籲',
+            embedIntro: '選擇一種樣式，複製程式碼並貼到網頁中需要顯示的位置。元件會顯示呼籲文字，點擊後在新視窗打開本頁。',
+            embedTarget: '跳轉地址（自動使用目前網域與頁面路徑）', embedStyleLabel: '選擇元件樣式',
+            embedBanner: '橫幅', embedCard: '卡片', embedMinimal: '極簡文字', embedPreview: '即時預覽',
+            embedCode: '嵌入程式碼', copyEmbed: '複製程式碼', embedNote: '無需任何相依套件，直接貼到 HTML 即可使用。', footerEmbed: '嵌入網站'
+          }
+        },
+        en: {
+          metaTitle: 'Keep Phones Open: Our Devices Should Not Be Locked by Manufacturers',
+          metaDescription: 'Keep Phones Open: an open letter about bootloader unlocking, phone control, and device ownership.',
+          ogDescription: 'Users buy a device, not a manufacturer’s permanent right of approval. Return choice to device owners.',
+          shareText: 'Return choice to device owners.',
+          heroKicker: 'Keep Phones Open · Open Letter',
+          heroTitle: 'Our devices should not<br>be locked by manufacturers',
+          statementMain: 'This isn’t “safety”',
+          statementSub: 'This is a transfer of control',
+          heroParagraphs: [
+            'An open letter about bootloader unlocking and control over our phones. When we buy a phone, we should be buying a computing device we can install software on, run, repair, and use for years—not a “rented terminal” for which the manufacturer retains final approval and can remotely tighten restrictions at any time.',
+            'Today, more and more phone makers are turning bootloader unlocking—often called “unlocking BL”—from a technical choice available to users into an approval process filled with obstacles: waiting periods, community levels, exams, quotas, account binding, regional restrictions, warranty threats, undisclosed tools, restricted features after unlocking, and even renewed restrictions through later system updates.'
+          ],
+          tacticsTitle: 'How manufacturers are obstructing users',
+          tactics: [
+            '<strong>Imposing long waiting periods:</strong> Want to unlock? Wait days, weeks, or even longer.',
+            '<strong>Requiring community rank and activity:</strong> Turning a technical right into a forum-points chore.',
+            '<strong>Forcing users to pass exams:</strong> Using rules unilaterally set by the manufacturer to decide who qualifies.',
+            '<strong>Limiting unlock quotas:</strong> Turning a device owner’s right into a scarce allocation.',
+            '<strong>Binding accounts, devices, and regions:</strong> Fragmenting unlocking rights by account and sales region.',
+            '<strong>Threatening warranty coverage:</strong> Using fear of losing after-sales support to stop owners from exercising control over their hardware.',
+            '<strong>Withholding unlock tools and standards:</strong> Opaque processes, unclear rejection reasons, and appeal channels that exist in name only.',
+            '<strong>Crippling features after unlocking:</strong> Restricting camera algorithms, payment features, and system updates to punish users indirectly.',
+            '<strong>Relocking devices remotely:</strong> System updates or server-side policies can override choices the user has already made.'
+          ],
+          tacticsQuote: 'These measures have one combined effect: the manufacturer retains the final veto, and users “own” their phones only within the limits the manufacturer allows.',
+          impactTitle: 'Why is this unacceptable?',
+          impactHeadings: ['For users', 'For developers', 'For repair and the environment', 'For nations and digital sovereignty'],
+          impactParagraphs: [
+            'A phone is private property. Whether to install another operating system, flash open-source firmware, or keep using a device after official updates end should be the user’s decision. Manufacturers can explain the risks, but they cannot hold permanent approval authority.',
+            'The bootloader is an essential gateway for testing systems, porting open-source systems, developing low-level software, and extending device life. Turning unlocking into a high-barrier approval process shuts out innovation.',
+            'Devices that cannot be unlocked, flashed, or recovered are more likely to be written off prematurely. Once manufacturers end support, users cannot extend device life with community systems, ultimately creating more electronic waste.',
+            'When the right to install software on a device depends entirely on one manufacturer’s accounts, servers, and business strategy, the autonomy of critical software, government applications, and personal data environments is weakened. Today it is system flashing; tomorrow it may be much more.'
+          ],
+          safetyTitle: '“Safety” is not a universal justification',
+          safetyParagraphs: [
+            'Manufacturers often say bootloaders are locked for security, theft prevention, and payment protection. We understand the need for risk controls, but safety cannot become a universal excuse for taking away user choice.',
+            'A responsible approach provides a clear, transparent, predictable, and appealable unlocking mechanism instead of shutting users out with waiting periods, exams, quotas, and warranty threats. Safety should be addressed through technical warnings, risk disclosure, recovery mechanisms, and legal responsibility—not unilateral manufacturer approval.'
+          ],
+          safetyQuote: 'Users can accept a warning that “unlocking carries risks,” but not a rule that “unlocking requires manufacturer approval.”',
+          faqTitle: 'Frequently asked questions',
+          faqQuestions: ['What is bootloader unlocking?', 'Does demanding unlock access mean ignoring security?', 'Why does unlocking matter after official updates end?', 'What can ordinary users do?'],
+          faqAnswers: [
+            'The bootloader is a key part of loading the operating system when a device starts. Unlocking it can let users install third-party systems or open-source firmware, while usually requiring them to accept corresponding security and stability risks.',
+            'No. We support clear risk warnings, recovery mechanisms, and sound security design. What we oppose is using safety as a pretext to keep permanent final approval in the manufacturer’s hands.',
+            'Community systems and open-source firmware may keep a device maintained after official support ends, extending its life and reducing electronic waste.',
+            'Read and share this open letter, tell manufacturers and regulators that you support transparent unlocking mechanisms, or copy the full text to your own community.'
+          ],
+          demandsTitle: 'Our demands',
+          demands: [
+            'Recognize users’ right to unlock the bootloader of devices they have purchased. Do not indirectly remove that right through account levels, community points, exams, or quotas.',
+            'Establish transparent, consistent, and appealable unlocking standards, with public procedures, conditions, reasons for rejection, and remedies.',
+            'Do not use warranties, after-sales support, accounts, or payment features as leverage to prevent unlocking or punish users who unlock.',
+            'Publish the necessary unlocking tools and technical documentation, and allow users to install third-party systems and open-source firmware.',
+            'Prohibit system updates or remote services from relocking devices and overriding control choices users have already made.',
+            'Hold public discussions with users, developers, the repair industry, open-source communities, and regulators to create rules that genuinely respect device ownership.'
+          ],
+          viewsTitle: 'Share a statement',
+          quotes: ['Users buy a device, not the manufacturer’s permanent right of approval.', 'Safety cannot become a universal excuse for taking away user choice.', 'Keep phones open. Return choice to device owners.'],
+          closingTitle: 'Keep Phones Open',
+          closing: [
+            'We are not asking manufacturers to assume unlimited risk on users’ behalf. We are asking them to recognize a basic fact: users buy a device, not the manufacturer’s permanent right of approval.',
+            'When a bootloader is locked down, more than the ability to flash a system is locked away: repair rights, software freedom, device longevity, and digital autonomy are locked away with it.',
+            'Keep phones open.<br>Return choice to device owners.',
+            'If your phone will not let you decide what it runs, what you own may be merely a license to use it—not a computer that truly belongs to you.'
+          ],
+          footerTitle: 'Keep Phones Open',
+          footerTagline: 'Our devices should not be locked by manufacturers',
+          footerLegal: ['Keep Phones Open · Return choice to device owners', 'This page has no trackers or cookies and collects no personal data.'],
+          ui: {
+            continueReading: 'Continue reading', shareThis: 'Share this open letter', systemShare: 'System share', copyLink: 'Copy link',
+            returnChoice: 'Return choice to device owners', shareProtest: 'Share this letter', shareDescription: 'Help more people see why device ownership matters',
+            copyLetter: 'Copy the open letter', copyLetterDescription: 'Copy the full text and publish it in your community', copyQuote: 'Copy statement',
+            readHeading: 'READ', footerTactics: 'Manufacturer restrictions', footerImpact: 'Why this is unacceptable', footerSafety: 'Safety is not a universal excuse',
+            footerFaq: 'Frequently asked questions', actionHeading: 'TAKE ACTION', footerDemands: 'Read the six demands', wechatTitle: 'Share to WeChat',
+            wechatDescription: 'WeChat does not support sharing links directly from a web page. Copy the link, open WeChat, and paste it into a chat.',
+            copyShort: 'Copy', copyAndOpenWechat: 'Copy link and open WeChat', wechatNote: 'If WeChat does not open automatically, launch it manually and paste the link.',
+            embedTitle: 'Add this call to action to your website',
+            embedIntro: 'Choose a style, copy the code, and paste it where you want the component to appear. It displays the appeal and opens this page in a new tab when clicked.',
+            embedTarget: 'Destination (automatically uses the current domain and page path)', embedStyleLabel: 'Choose a component style',
+            embedBanner: 'Banner', embedCard: 'Card', embedMinimal: 'Minimal text', embedPreview: 'LIVE PREVIEW',
+            embedCode: 'Embed code', copyEmbed: 'Copy code', embedNote: 'No dependencies required. Paste the snippet directly into your HTML.', footerEmbed: 'Embed on your website'
+          }
+        }
+      };
+
+      const messages = {
+        'zh-CN': {
+          themeDark: '切换到深色模式', themeLight: '切换到浅色模式', language: '选择页面语言', readTactics: '向下阅读厂商正在怎样刁难用户',
+          linkCopied: '页面链接已复制', copyError: '复制失败，请从地址栏手动复制', letterCopied: '公开抗议全文已复制',
+          letterError: '复制失败，请手动选择正文复制', quoteCopied: '观点与页面链接已复制', quoteError: '复制失败，请手动选择观点文字',
+          close: '关闭', pageLink: '页面链接', wechatCopied: '链接已复制，正在尝试打开微信',
+          embedCopied: '嵌入代码已复制', embedError: '复制失败，请手动选择代码复制'
+        },
+        'zh-TW': {
+          themeDark: '切換到深色模式', themeLight: '切換到淺色模式', language: '選擇頁面語言', readTactics: '向下閱讀廠商正在怎樣刁難使用者',
+          linkCopied: '頁面連結已複製', copyError: '複製失敗，請從網址列手動複製', letterCopied: '公開抗議全文已複製',
+          letterError: '複製失敗，請手動選擇正文複製', quoteCopied: '觀點與頁面連結已複製', quoteError: '複製失敗，請手動選擇觀點文字',
+          close: '關閉', pageLink: '頁面連結', wechatCopied: '連結已複製，正在嘗試打開微信',
+          embedCopied: '嵌入程式碼已複製', embedError: '複製失敗，請手動選擇程式碼複製'
+        },
+        en: {
+          themeDark: 'Switch to dark mode', themeLight: 'Switch to light mode', language: 'Choose page language', readTactics: 'Read how manufacturers are obstructing users',
+          linkCopied: 'Page link copied', copyError: 'Copy failed. Please copy the address manually.', letterCopied: 'Full open letter copied',
+          letterError: 'Copy failed. Please select and copy the text manually.', quoteCopied: 'Statement and page link copied', quoteError: 'Copy failed. Please select the statement manually.',
+          close: 'Close', pageLink: 'Page link', wechatCopied: 'Link copied. Trying to open WeChat…',
+          embedCopied: 'Embed code copied', embedError: 'Copy failed. Please select and copy the code manually.'
+        }
+      };
+
+      const baseMeta = {
+        metaTitle: '保持手机开放：我们的设备，不该由厂商替我们上锁',
+        metaDescription: '保持手机开放：一份关于 Bootloader 解锁权、手机控制权与设备所有权的公开抗议。',
+        ogDescription: '用户购买的是设备，不是厂商的永久审批权。把选择权还给设备所有者。',
+        shareText: '把选择权还给设备所有者。'
+      };
+
+      const embedCopy = {
+        'zh-CN': {
+          title: '保持手机开放', subtitle: '我们的设备，不该由厂商替我们上锁', slogan: '把选择权还给设备所有者',
+          kicker: '公开抗议', cta: '阅读公开抗议 →'
+        },
+        'zh-TW': {
+          title: '保持手機開放', subtitle: '我們的設備，不該由廠商替我們上鎖', slogan: '把選擇權還給裝置所有者',
+          kicker: '公開抗議', cta: '閱讀公開抗議 →'
+        },
+        en: {
+          title: 'Keep Phones Open', subtitle: 'Our devices should not be locked by manufacturers', slogan: 'Return choice to device owners',
+          kicker: 'OPEN LETTER', cta: 'Read the open letter →'
+        }
+      };
+      let selectedEmbedStyle = 'banner';
+
+      const contentBindings = [
+        ['.hero-kicker', 'heroKicker'], ['h1', 'heroTitle'], ['.statement-main', 'statementMain'], ['.statement-sub', 'statementSub'],
+        ['.hero-sub', 'heroParagraphs'], ['#tactics-title', 'tacticsTitle'], ['.tactics-list li', 'tactics'], ['#tactics .pull-quote p', 'tacticsQuote'],
+        ['#impact-title', 'impactTitle'], ['.impact-card h3', 'impactHeadings'], ['.impact-card p', 'impactParagraphs'],
+        ['#safety-title', 'safetyTitle'], ['.safety-card > p', 'safetyParagraphs'], ['#safety .pull-quote p', 'safetyQuote'],
+        ['#faq-title', 'faqTitle'], ['.faq-item summary', 'faqQuestions'], ['.faq-answer p', 'faqAnswers'],
+        ['#demands-title', 'demandsTitle'], ['.demand-text', 'demands'], ['#views-title', 'viewsTitle'], ['.quote-card blockquote p', 'quotes'],
+        ['#closing-title', 'closingTitle'], ['.closing > p', 'closing'], ['.footer-title', 'footerTitle'], ['.footer-tagline', 'footerTagline'], ['.footer-legal p', 'footerLegal']
+      ];
+      const originalContent = contentBindings.map(([selector]) => Array.from(document.querySelectorAll(selector)).map(element => element.innerHTML));
+      const uiElements = Array.from(document.querySelectorAll('[data-open-i18n]'));
+      const originalUI = uiElements.map(element => element.textContent);
+
+      function activeTranslation() {
+        return currentLanguage === 'zh-CN' ? baseMeta : translations[currentLanguage];
+      }
+
+      function getShareUrl() {
+        const url = new URL(location.href);
+        if (currentLanguage === 'zh-CN') url.searchParams.delete('lang');
+        else url.searchParams.set('lang', currentLanguage);
+        url.hash = '';
+        return url.href;
+      }
+
+      function updateThemeControl() {
+        const isDark = root.dataset.theme === 'dark';
+        const label = isDark ? messages[currentLanguage].themeLight : messages[currentLanguage].themeDark;
+        themeToggle.setAttribute('aria-label', label);
+        themeToggle.setAttribute('title', label);
+      }
+
+      function updateShareLinks() {
+        const meta = activeTranslation();
+        const url = encodeURIComponent(getShareUrl());
+        const title = encodeURIComponent(meta.metaTitle);
+        const summary = encodeURIComponent(meta.ogDescription);
+        const targets = {
+          qq: `https://connect.qq.com/widget/shareqq/index.html?url=${url}&title=${title}&summary=${summary}`,
+          weibo: `https://service.weibo.com/share/share.php?url=${url}&title=${title}`,
+          x: `https://x.com/intent/post?url=${url}&text=${title}`,
+          telegram: `https://t.me/share/url?url=${url}&text=${title}`
+        };
+        document.querySelectorAll('[data-share-network]').forEach(link => { link.href = targets[link.dataset.shareNetwork]; });
+        wechatLink.value = getShareUrl();
+      }
+
+      function getEmbedDefinition(style = selectedEmbedStyle) {
+        const copy = embedCopy[currentLanguage];
+        const common = {
+          aria: `${copy.title}: ${copy.subtitle}`
+        };
+        if (style === 'card') {
+          return {
+            ...common,
+            css: 'display:block;box-sizing:border-box;width:100%;max-width:420px;padding:24px;border:1px solid #dee2e6;border-left:5px solid #d32f2f;border-radius:12px;background:#fff;box-shadow:0 6px 24px rgba(20,24,31,.08);color:#373c44;text-decoration:none;font-family:system-ui,sans-serif;line-height:1.55;',
+            markup: `<span style="display:block;margin-bottom:8px;color:#d32f2f;font-size:12px;font-weight:800;letter-spacing:.12em">${copy.kicker}</span><strong style="display:block;color:#292d34;font-size:21px;line-height:1.4">${copy.subtitle}</strong><span style="display:block;margin-top:10px;color:#6f747d;font-size:14px">${copy.slogan}</span><span style="display:block;margin-top:16px;color:#d32f2f;font-size:14px;font-weight:750">${copy.cta}</span>`
+          };
+        }
+        if (style === 'minimal') {
+          return {
+            ...common,
+            css: 'display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;max-width:100%;color:#d32f2f;text-decoration:none;border-bottom:1px solid currentColor;font-family:system-ui,sans-serif;font-size:16px;font-weight:650;line-height:1.7;',
+            markup: `<span aria-hidden="true" style="color:#d32f2f">●</span><span>${copy.title} · ${copy.slogan}</span><span aria-hidden="true">→</span>`
+          };
+        }
+        return {
+          ...common,
+          css: 'display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;box-sizing:border-box;width:100%;max-width:760px;padding:24px 28px;border-radius:16px;background:linear-gradient(135deg,#b71c1c,#d32f2f,#e53935);box-shadow:0 8px 28px rgba(211,47,47,.22);color:#fff;text-decoration:none;font-family:system-ui,sans-serif;line-height:1.5;',
+          markup: `<span style="display:block;min-width:180px;flex:1"><strong style="display:block;color:#fff;font-size:25px;line-height:1.25">${copy.title}</strong><span style="display:block;margin-top:6px;color:#fff;font-size:14px;opacity:.86">${copy.subtitle}</span></span><span style="color:#fff;font-size:14px;font-weight:800;white-space:nowrap">${copy.cta}</span>`
+        };
+      }
+
+      function createEmbedLink(definition) {
+        const link = document.createElement('a');
+        link.href = getShareUrl();
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.setAttribute('aria-label', definition.aria);
+        link.innerHTML = definition.markup;
+        link.style.cssText = definition.css;
+        return link;
+      }
+
+      function buildEmbedCode() {
+        const definition = getEmbedDefinition();
+        return [
+          '<script>',
+          '(() => {',
+          '  const link = document.createElement("a");',
+          `  link.href = ${JSON.stringify(getShareUrl())};`,
+          '  link.target = "_blank";',
+          '  link.rel = "noopener noreferrer";',
+          `  link.setAttribute("aria-label", ${JSON.stringify(definition.aria)});`,
+          `  link.innerHTML = ${JSON.stringify(definition.markup)};`,
+          `  link.style.cssText = ${JSON.stringify(definition.css)};`,
+          '  document.currentScript.insertAdjacentElement("afterend", link);',
+          '})();',
+          '<\/script>'
+        ].join('\n');
+      }
+
+      function renderEmbed() {
+        const definition = getEmbedDefinition();
+        document.getElementById('embed-target').textContent = getShareUrl();
+        document.getElementById('embed-code').textContent = buildEmbedCode();
+        document.getElementById('embed-preview-content').replaceChildren(createEmbedLink(definition));
+        document.querySelectorAll('[data-embed-style]').forEach(button => {
+          const active = button.dataset.embedStyle === selectedEmbedStyle;
+          button.classList.toggle('is-active', active);
+          button.setAttribute('aria-pressed', String(active));
+        });
+      }
+
+      document.querySelectorAll('[data-embed-style]').forEach(button => {
+        button.addEventListener('click', () => {
+          selectedEmbedStyle = button.dataset.embedStyle;
+          renderEmbed();
+        });
+      });
+      document.querySelector('[data-copy-embed]').addEventListener('click', async () => {
+        try {
+          await copyText(buildEmbedCode());
+          showToast(messages[currentLanguage].embedCopied);
+        } catch (_) {
+          showToast(messages[currentLanguage].embedError);
+        }
+      });
+
+      function setLanguage(language) {
+        if (!supportedLanguages.includes(language)) language = 'zh-CN';
+        currentLanguage = language;
+        root.lang = language;
+        languageSelect.value = language;
+        const translation = translations[language];
+
+        contentBindings.forEach(([selector, key], bindingIndex) => {
+          const elements = document.querySelectorAll(selector);
+          elements.forEach((element, index) => {
+            const value = language === 'zh-CN'
+              ? originalContent[bindingIndex][index]
+              : Array.isArray(translation[key]) ? translation[key][index] : translation[key];
+            if (value !== undefined) element.innerHTML = value;
+          });
+        });
+
+        uiElements.forEach((element, index) => {
+          const value = language === 'zh-CN' ? originalUI[index] : translation.ui[element.dataset.openI18n];
+          if (value !== undefined) element.textContent = value;
+        });
+
+        const meta = activeTranslation();
+        document.title = meta.metaTitle;
+        document.querySelector('meta[name="description"]').content = meta.metaDescription;
+        document.querySelector('meta[property="og:title"]').content = meta.metaTitle;
+        document.querySelector('meta[property="og:description"]').content = meta.ogDescription;
+        languageSelect.setAttribute('aria-label', messages[language].language);
+        document.querySelector('.scroll-cue').setAttribute('aria-label', messages[language].readTactics);
+        document.querySelector('[data-close-dialog]').setAttribute('aria-label', messages[language].close);
+        wechatLink.setAttribute('aria-label', messages[language].pageLink);
+        updateThemeControl();
+        updateShareLinks();
+        document.querySelector('.embed-style-options').setAttribute('aria-label', document.querySelector('[data-open-i18n="embedStyleLabel"]').textContent);
+        renderEmbed();
+        try { localStorage.setItem('phone-open-language', language); } catch (_) {}
+      }
+
+      languageSelect.addEventListener('change', () => setLanguage(languageSelect.value));
+      themeToggle.addEventListener('click', () => {
+        const nextTheme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+        root.dataset.theme = nextTheme;
+        try { localStorage.setItem('phone-open-theme', nextTheme); } catch (_) {}
+        updateThemeControl();
+      });
+
+      function showToast(message) {
+        clearTimeout(toastTimer);
+        toast.textContent = message;
+        toast.classList.add('is-visible');
+        toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 2400);
+      }
+
+      async function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return;
+        }
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        const copied = document.execCommand('copy');
+        textarea.remove();
+        if (!copied) throw new Error('copy failed');
+      }
+
+      async function copyPageLink() {
+        try {
+          await copyText(getShareUrl());
+          showToast(messages[currentLanguage].linkCopied);
+        } catch (_) {
+          showToast(messages[currentLanguage].copyError);
+        }
+      }
+
+      document.querySelectorAll('[data-copy-link], [data-copy-wechat-link]').forEach(button => {
+        button.addEventListener('click', copyPageLink);
+      });
+
+      async function sharePage() {
+        const meta = activeTranslation();
+        if (navigator.share && /^https?:$/.test(location.protocol)) {
+          try {
+            await navigator.share({ title: meta.metaTitle, text: meta.shareText, url: getShareUrl() });
+            return;
+          } catch (error) {
+            if (error.name === 'AbortError') return;
+          }
+        }
+        await copyPageLink();
+      }
+
+      document.querySelectorAll('[data-share-page]').forEach(button => {
+        button.addEventListener('click', sharePage);
+      });
+
+      document.querySelectorAll('[data-wechat-share]').forEach(button => {
+        button.addEventListener('click', () => {
+          updateShareLinks();
+          if (typeof wechatDialog.showModal === 'function') wechatDialog.showModal();
+          else copyPageLink();
+        });
+      });
+      document.querySelector('[data-close-dialog]').addEventListener('click', () => wechatDialog.close());
+      wechatDialog.addEventListener('click', event => {
+        const rect = wechatDialog.getBoundingClientRect();
+        if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) wechatDialog.close();
+      });
+      document.querySelector('[data-open-wechat]').addEventListener('click', async () => {
+        try {
+          await copyText(getShareUrl());
+          showToast(messages[currentLanguage].wechatCopied);
+          window.location.href = 'weixin://';
+        } catch (_) {
+          showToast(messages[currentLanguage].copyError);
+        }
+      });
+
+      document.querySelectorAll('[data-copy-quote]').forEach(button => {
+        button.addEventListener('click', async () => {
+          const quote = button.closest('.quote-card').querySelector('blockquote').textContent.trim();
+          try {
+            await copyText(`${quote}\n${activeTranslation().metaTitle}\n${getShareUrl()}`);
+            showToast(messages[currentLanguage].quoteCopied);
+          } catch (_) {
+            showToast(messages[currentLanguage].quoteError);
+          }
+        });
+      });
+
+      function getLetterText() {
+        const selector = '#letter-content h1, #letter-content h2, #letter-content h3, #letter-content p, #letter-content li';
+        return Array.from(document.querySelectorAll(selector))
+          .filter(element => !element.closest('.no-copy'))
+          .map(element => {
+            const text = element.textContent.replace(/\s+/g, ' ').trim();
+            if (element.matches('.tactics-list li, .demand-item')) {
+              const number = Array.from(element.parentElement.children).indexOf(element) + 1;
+              return `${number}. ${text}`;
+            }
+            return text;
+          })
+          .filter(Boolean)
+          .join('\n\n');
+      }
+
+      document.querySelectorAll('[data-copy-letter]').forEach(button => {
+        button.addEventListener('click', async () => {
+          try {
+            await copyText(getLetterText());
+            showToast(messages[currentLanguage].letterCopied);
+          } catch (_) {
+            showToast(messages[currentLanguage].letterError);
+          }
+        });
+      });
+
+      let initialLanguage = new URLSearchParams(location.search).get('lang');
+      if (!supportedLanguages.includes(initialLanguage)) {
+        try { initialLanguage = localStorage.getItem('phone-open-language'); } catch (_) {}
+      }
+      setLanguage(supportedLanguages.includes(initialLanguage) ? initialLanguage : 'zh-CN');
+    })();
+  </script>
+</body>
+</html>
